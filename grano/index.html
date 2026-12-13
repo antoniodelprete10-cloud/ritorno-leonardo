@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dalle 300 ore alle 3 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/icone.js"></script>
+<style>
+  .year { font-size: 15px; font-weight: 700; fill: var(--ink); }
+  .sw--range { background: var(--blue-4); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Dalle 300 ore di fatica alle 3 della mietitrebbia</h1>
+    <p class="r-sub">Ore di lavoro necessarie per produrre 100 staia di grano (circa 27 quintali) negli Stati Uniti</p>
+  </header>
+
+  <div class="r-big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span> <span class="r-big__unit">ore</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key">
+    <span><i class="sw" style="background:var(--blue)"></i>Stima minima</span>
+    <span><i class="sw sw--range"></i>Forbice fino alla stima massima</span>
+  </div>
+
+  <footer class="r-foot">
+    <span>Fonte: Dipartimento dell'Agricoltura degli Stati Uniti (Usda), A History of American Agriculture</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  function f(v) { return fmt(v, v % 1 ? 2 : 0); }
+
+  R.loadCSV("../data/grano.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { year: r["Anno"], min: R.num(r["Ore minime"]), max: R.num(r["Ore massime"]), tools: r["Attrezzi"], icon: r["Icona"] };
+    });
+    var first = data[0], last = data[data.length - 1];
+    var lastIdx = data.length - 1;
+
+    R.countUp(d3.select("#big-num"), last.max, f, "static");
+    d3.select("#big-label").text("bastavano nel " + last.year + ". Nel " + first.year + " ne servivano da " + f(first.min) + " a " + f(first.max));
+
+    var chart = document.getElementById("chart");
+    var tip = R.tooltip(chart);
+    R.dismissOutside(chart, tip.hide);
+
+    R.responsive(chart, function (W, phase) {
+      d3.select(chart).select("svg").remove();
+      var narrow = R.isNarrow(W);
+      var ico = narrow ? 34 : 42, rowH = narrow ? 46 : 54;
+      var left = ico + (narrow ? 60 : 64), right = narrow ? 70 : 90;
+      var H = data.length * rowH;
+      var x = d3.scaleLinear().domain([0, d3.max(data, function (d) { return d.max; })]).range([0, W - left - right]);
+
+      var svg = d3.select(chart).append("svg").attr("width", W).attr("height", H)
+        .attr("role", "img")
+        .attr("aria-label", "Le ore di lavoro per produrre 100 staia di grano scendono da " + f(first.min) + "-" + f(first.max) + " nel " + first.year + " a " + f(last.max) + " nel " + last.year);
+      svg.append("title").text("Ore di lavoro per 100 staia di grano negli Stati Uniti");
+
+      var row = svg.selectAll("g.row").data(data).enter().append("g")
+        .attr("class", "row mark")
+        .attr("transform", function (d, i) { return "translate(0," + i * rowH + ")"; });
+
+      row.append("g").attr("transform", "translate(0," + (rowH - ico) / 2 + ")")
+        .html(function (d) { return Icone.svg(d.icon, ico); });
+      row.append("text").attr("class", "year").attr("x", ico + 10).attr("y", rowH / 2 + 5).text(function (d) { return d.year; });
+
+      var bh = narrow ? 16 : 18, by = (rowH - bh) / 2;
+      var rng = row.append("path").style("fill", function (d, i) { return i === lastIdx ? "var(--red-4)" : "var(--blue-4)"; });
+      var bar = row.append("path").style("fill", function (d, i) { return i === lastIdx ? "var(--red)" : "var(--blue)"; });
+      var lab = row.append("text").attr("class", "val-label").attr("y", rowH / 2 + 4)
+        .style("fill", function (d, i) { return i === lastIdx ? "var(--red)" : null; })
+        .text(function (d) { return (d.min === d.max ? f(d.min) : f(d.min) + "–" + f(d.max)) + " ore"; });
+
+      function grow(sel, key) {
+        if (sel.attrTween) sel.attrTween("d", function (d) { return function (t) { return R.barPathH(left, by, x(d[key]) * t, bh, 2); }; });
+        else sel.attr("d", function (d) { return R.barPathH(left, by, Math.max(x(d[key]), 1.5), bh, 2); });
+      }
+      R.enter(rng, phase, function (s) { s.attr("d", function () { return R.barPathH(left, by, 0, bh, 2); }); }, function (s) { grow(s, "max"); });
+      R.enter(bar, phase, function (s) { s.attr("d", function () { return R.barPathH(left, by, 0, bh, 2); }); }, function (s) { grow(s, "min"); });
+      lab.attr("x", function (d) { return left + Math.max(x(d.max), 1.5) + 6; });
+      R.enter(lab, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, 300);
+
+      row.append("rect").attr("class", "hit").attr("width", W).attr("height", rowH)
+        .on("pointermove", function (ev, d) {
+          var p = d3.pointer(ev, chart);
+          row.classed("is-dimmed", function (o) { return o !== d; });
+          tip.show(R.tipHTML({
+            title: d.year,
+            value: d.min === d.max ? f(d.min) : f(d.min) + "–" + f(d.max),
+            unit: "ore",
+            note: d.tools ? d.tools : null
+          }), p[0], p[1]);
+        })
+        .on("pointerleave", function () { row.classed("is-dimmed", false); tip.hide(); });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

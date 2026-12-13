@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gli Einstein perduti – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/icone.js"></script>
+<style>
+  .grp-label { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .grp-val { font-size: 13px; fill: var(--ink-2); }
+  .grp-val b { font-weight: 700; fill: var(--ink); }
+  .grp-red { font-size: 13px; font-weight: 600; fill: var(--red); }
+  .ghost .k, .ghost .m, .ghost .l { fill: none; stroke: var(--red); stroke-width: 1.4; }
+  .ghost .hair { stroke: var(--red) !important; stroke-width: 1.4 !important; }
+  .ghost .eye, .ghost .brow, .ghost .nose, .ghost .stache, .ghost .mouth, .ghost .d { display: none; }
+  .ghost { opacity: .6; }
+  .sw-head { width: 18px; height: 18px; display: inline-block; flex: none; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Chi nasce ricco ha dieci volte più probabilità di diventare inventore</h1>
+    <p class="r-sub">Inventori ogni 10.000 bambini negli Stati Uniti, secondo il reddito dei genitori. È inventore chi ha almeno un brevetto o una domanda di brevetto</p>
+  </header>
+
+  <div class="r-big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span> <span class="r-big__unit">volte</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key">
+    <span><svg class="sw-head" viewBox="0 0 48 48" id="key-full"></svg>1 inventore ogni 10.000 bambini</span>
+    <span><svg class="sw-head ghost" viewBox="0 0 48 48" id="key-ghost"></svg>Inventori che mancano rispetto ai figli dell'1% più ricco</span>
+  </div>
+  <p class="r-note">Il divario resta anche tra i bambini che in terza elementare ottengono i punteggi più alti nei test di matematica</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Bell, Chetty, Jaravel, Petkova e Van Reenen, «Who Becomes an Inventor in America?», Quarterly Journal of Economics, 2019</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var head = Icone.inner("einstein");
+  document.getElementById("key-full").innerHTML = head;
+  document.getElementById("key-full").setAttribute("class", "sw-head ico");
+  document.getElementById("key-ghost").innerHTML = head;
+  document.getElementById("key-ghost").setAttribute("class", "sw-head ico ghost");
+
+  R.loadCSV("../data/inventori.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { name: r["Gruppo"], per1000: R.num(r["Inventori ogni 1.000 bambini"]) };
+    });
+    var rich = data[0], poor = data[1];
+    rich.per10k = rich.per1000 * 10;
+    poor.per10k = poor.per1000 * 10;
+    var ratio = rich.per1000 / poor.per1000;
+    var missing = rich.per10k - poor.per10k;
+
+    R.countUp(d3.select("#big-num"), Math.round(ratio), function (v) { return fmt(v, 0); }, "static");
+    d3.select("#big-label").text("le probabilità di diventare inventore dei figli dell'1% più ricco rispetto a quelli delle famiglie sotto la mediana");
+
+    var chart = document.getElementById("chart");
+    var tip = R.tooltip(chart);
+    R.dismissOutside(chart, tip.hide);
+
+    R.responsive(chart, function (W, phase) {
+      d3.select(chart).select("svg").remove();
+      var cols = W < 520 ? 10 : 20;
+      var cell = W / cols;
+      var size = cell * 0.94;
+      var total = Math.round(rich.per10k);              // celle per gruppo
+      var rowsN = Math.ceil(total / cols);
+      var labelH = 46, gap = 30;
+      var blockH = labelH + rowsN * cell;
+      var H = blockH * 2 + gap;
+
+      var svg = d3.select(chart).append("svg")
+        .attr("width", W).attr("height", H)
+        .attr("role", "img")
+        .attr("aria-label", "Ogni 10.000 bambini diventano inventori " + fmt(rich.per10k, 0) + " figli dell'1% più ricco e " + fmt(poor.per10k, 1) + " figli delle famiglie sotto la mediana");
+      svg.append("title").text("Inventori ogni 10.000 bambini per reddito dei genitori");
+
+      var groups = [
+        { d: rich, y: 0, full: rich.per10k, sub: "<tspan font-weight='700' class='strong'>" + fmt(rich.per10k, 0) + "</tspan> inventori ogni 10.000 bambini" },
+        { d: poor, y: blockH + gap, full: poor.per10k, sub: "<tspan font-weight='700' class='strong'>" + fmt(poor.per10k, 1) + "</tspan> inventori ogni 10.000 bambini" }
+      ];
+
+      groups.forEach(function (gr, gi) {
+        var g = svg.append("g").attr("transform", "translate(0," + gr.y + ")");
+        g.append("text").attr("class", "grp-label").attr("y", 15).text(gr.d.name);
+        var sub = g.append("text").attr("class", "grp-val").attr("y", 34).html(gr.sub);
+        sub.selectAll(".strong").style("fill", "var(--ink)");
+        if (gi === 1) {
+          var subW = sub.node().getComputedTextLength();
+          var redTxt = "e quasi " + fmt(Math.round(missing), 0) + " Einstein perduti";
+          if (W < 520) g.append("text").attr("class", "grp-red").attr("x", W).attr("y", 34).attr("text-anchor", "end").text("quasi " + fmt(Math.round(missing), 0) + " perduti");
+          else g.append("text").attr("class", "grp-red").attr("x", subW + 8).attr("y", 34).text(redTxt);
+        }
+
+        var full = Math.floor(gr.full + 1e-9), frac = gr.full - full;
+        var cells = d3.range(total).map(function (i) {
+          var kind = i < full ? "full" : (i === full && frac > 0.001 ? "part" : "ghost");
+          return { i: i, kind: kind };
+        });
+
+        var hits = g.append("rect").attr("class", "hit")
+          .attr("y", labelH - 4).attr("width", W).attr("height", rowsN * cell + 4);
+
+        var heads = g.selectAll("g.h").data(cells).enter().append("g")
+          .attr("class", function (c) { return "h mark" + (c.kind === "ghost" ? " ghost" : ""); })
+          .attr("transform", function (c) {
+            var x = (c.i % cols) * cell + (cell - size) / 2;
+            var y = labelH + Math.floor(c.i / cols) * cell + (cell - size) / 2;
+            return "translate(" + x + "," + y + ") scale(" + (size / 48) + ")";
+          });
+        heads.each(function (c) {
+          var h = d3.select(this);
+          if (c.kind === "part") {
+            var id = "clip-part-" + gi;
+            h.append("clipPath").attr("id", id).append("rect").attr("width", 48 * frac).attr("height", 48);
+            h.append("g").attr("class", "ico ghost").html(head);
+            h.append("g").attr("class", "ico").attr("clip-path", "url(#" + id + ")").html(head);
+          } else {
+            h.append("g").attr("class", "ico").html(head);
+          }
+        });
+        heads.style("pointer-events", "none");
+
+        if (phase === "play") {
+          heads.style("opacity", 0).transition()
+            .delay(function (c) { return gi * 250 + c.i * 9; })
+            .duration(260).ease(d3.easeCubicOut)
+            .style("opacity", function (c) { return c.kind === "ghost" ? 0.6 : 1; });
+        } else if (phase === "pre") {
+          heads.style("opacity", 0);
+        }
+
+        hits.on("pointermove", function (ev) {
+          var p = d3.pointer(ev, chart);
+          tip.show(R.tipHTML({
+            title: gr.d.name,
+            value: fmt(gr.d.per1000, gr.d.per1000 < 1 ? 2 : 1),
+            unit: "inventori ogni 1.000 bambini",
+            note: gi === 1 ? "Con lo stesso tasso dei figli dell'1% più ricco gli inventori sarebbero " + fmt(rich.per10k, 0) + " ogni 10.000" : null
+          }), p[0], p[1]);
+        }).on("pointerleave", tip.hide);
+      });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

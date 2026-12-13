@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il lungo viaggio dalla fatica alla libertà – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,700;1,6..72,400&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>window.echarts = { registerMap: function (n, g) { if (n === "world") window.__radarWorld = g; } };</script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/icone.js"></script>
+<style>
+  .stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: center; margin-top: 16px; }
+  @media (max-width: 619px) { .stage { grid-template-columns: 1fr; gap: 6px; } }
+  .globe-wrap { position: relative; touch-action: none; }
+  .globe-wrap svg { display: block; width: 100%; height: auto; cursor: grab; }
+  .globe-wrap svg:active { cursor: grabbing; }
+  .place { font-family: var(--serif); font-style: italic; font-size: 21px; paint-order: stroke; stroke-width: 5px; stroke-linejoin: round; }
+  .era { font-family: var(--serif); font-style: italic; font-size: 22px; text-anchor: middle; }
+  .route { fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-dasharray: 5 4; }
+  .route-now { fill: none; stroke: var(--blue); stroke-width: 2.6; }
+  .route-now.is-contro { stroke: var(--red); }
+  .route-now.lk-parallele { stroke: var(--grey-2); stroke-width: 2.2; stroke-dasharray: 2 5; stroke-linecap: round; }
+  .route-now.lk-anticipazione { stroke-dasharray: 7 5; }
+  .route-now.lk-concausa { stroke-width: 2.2; }
+  .lk { font-size: 12px; line-height: 1.4; color: var(--ink-2); margin: 0 0 10px; }
+  .lk b { font-weight: 700; color: var(--ink); }
+  .lk svg { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .lk line { stroke: var(--blue); stroke-width: 3; }
+  .lk.lk-concausa line { stroke-width: 2.2; }
+  .lk.lk-parallele line { stroke: var(--grey-2); stroke-dasharray: 2 5; stroke-linecap: round; }
+  .lk.lk-anticipazione line { stroke-dasharray: 7 5; }
+  .lk.lk-contro line { stroke: var(--red); }
+  .lk.lk-contro b { color: var(--red); }
+  .num { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; margin: 2px 0 12px; }
+  .num b { font-weight: 700; font-size: 30px; line-height: 1; color: var(--blue); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .is-contro .num b { color: var(--red); }
+  .num span { flex: 1 1 200px; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+  @media (max-width: 519px) { .num b { font-size: 26px; } }
+  .badge-bg { stroke: var(--blue); stroke-width: 2; }
+  .is-contro .badge-bg { stroke: var(--red); }
+  .start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 16px var(--sans); color: #fff; background: var(--blue); border: 0; border-radius: 2px; min-height: 48px; padding: 0 22px; cursor: pointer; box-shadow: 0 0 0 6px color-mix(in srgb, var(--blue) 18%, transparent); }
+  .start:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  .card__n { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 0 0 6px; }
+  .blk { padding: 0 0 12px; }
+  .blk + .blk { border-top: 1px solid var(--rule); padding-top: 12px; }
+  .blk__k { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 0 0 4px; }
+  .blk__y { font-family: var(--serif); font-weight: 700; font-size: 24px; line-height: 1.05; color: var(--blue); }
+  .blk--soc .blk__y { color: var(--ink); }
+  .is-contro .blk--soc .blk__y, .is-contro .blk--soc .blk__t, .is-contro .blk--soc .blk__k { color: var(--red); }
+  .blk__t { font-size: 16px; font-weight: 700; margin: 4px 0 3px; }
+  .blk__p { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin: 0; }
+  .blk__place { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 15px; color: var(--ink-2); }
+  .intro { font-family: var(--serif); font-size: 20px; line-height: 1.35; margin: 0 0 10px; }
+  .intro-p { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin: 0; }
+  @media (min-width: 620px) { .card { min-height: 360px; } }
+  .src { font-size: 12px; line-height: 1.5; color: var(--ink-2); margin: 2px 0 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+  .src b { font-weight: 700; color: var(--ink); margin-right: 2px; }
+  .src a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--grey-4); text-underline-offset: 2px; }
+  .src a:hover { color: var(--blue); }
+
+  .nav { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .nav button { font: 600 14px var(--sans); color: var(--ink); background: var(--tip-bg); border: 1px solid var(--rule); border-radius: 2px; min-height: 44px; padding: 0 14px; cursor: pointer; }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .nav button:focus-visible, .dots button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .nav .count { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; margin: 0 auto; }
+  .dots { display: flex; margin-top: 12px; }
+  .dots button { flex: 1 1 0; height: 28px; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
+  .dots button::after { content: ""; position: absolute; left: 2px; right: 2px; top: 12px; height: 4px; border-radius: 2px; background: var(--grey-5); }
+  .dots button.is-done::after { background: var(--blue-4); }
+  .dots button.is-on::after { background: var(--blue); }
+  .dots button.is-contro.is-on::after { background: var(--red); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Il lungo viaggio dalla fatica alla libertà</h1>
+    <p class="r-sub">Dodici tappe intorno al mondo, dai primi campi coltivati al web: le macchine che hanno alleggerito il lavoro umano e i cambiamenti sociali che le hanno accompagnate</p>
+  </header>
+
+  <div class="stage">
+    <div class="globe-wrap" id="globe"></div>
+    <div class="card" id="card" aria-live="polite"></div>
+  </div>
+  <div class="dots" id="dots" role="tablist" aria-label="Tappe del viaggio"></div>
+  <div class="nav">
+    <button id="prev" type="button" aria-label="Tappa precedente">← Indietro</button>
+    <span class="count" id="count"></span>
+    <button id="next" type="button" aria-label="Tappa successiva">Avanti →</button>
+  </div>
+
+  <p class="r-note">La tecnologia cambia le condizioni materiali su cui poggiano i rapporti di potere, ma non produce da sola emancipazione: le conquiste passano anche da conflitti e scelte politiche. Per ogni tappa la scheda indica il tipo di legame documentato dalle fonti. La sgranatrice di cotone ricorda che la stessa tecnologia può anche rendere più redditizio lo sfruttamento. Trascina il globo per ruotarlo, usa i pulsanti o le frecce della tastiera per viaggiare</p>
+
+  <footer class="r-foot">
+    <span>Fonti: indicate in ogni tappa. Mappa: Apache ECharts</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar;
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  // ---------- mappa del mondo ----------
+  var LAND_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json";
+  function decodeRing(str, off) {
+    var out = [], px = off[0], py = off[1];
+    for (var i = 0; i < str.length; i += 2) {
+      var x = str.charCodeAt(i) - 64, y = str.charCodeAt(i + 1) - 64;
+      x = (x >> 1) ^ (-(x & 1)); y = (y >> 1) ^ (-(y & 1));
+      x += px; y += py; px = x; py = y;
+      out.push([x / 1024, y / 1024]);
+    }
+    return out;
+  }
+  function fixPolygon(rings) {
+    if (d3.geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI) rings.forEach(function (r) { r.reverse(); });
+    return rings;
+  }
+  function decodeWorld(geo) {
+    var feats = [];
+    (geo.features || []).forEach(function (f) {
+      var g = f.geometry; if (!g) return;
+      var offs = g.encodeOffsets || f.encodeOffsets;
+      var first = g.type === "Polygon" ? g.coordinates[0] : (g.coordinates[0] || [])[0];
+      var enc = geo.UTF8Encoding || typeof first === "string";
+      if (g.type === "Polygon") {
+        feats.push({ type: "Feature", geometry: { type: "Polygon", coordinates: fixPolygon(g.coordinates.map(function (r, i) { return enc ? decodeRing(r, offs[i]) : r; })) } });
+      } else if (g.type === "MultiPolygon") {
+        feats.push({ type: "Feature", geometry: { type: "MultiPolygon", coordinates: g.coordinates.map(function (p, j) { return fixPolygon(p.map(function (r, i) { return enc ? decodeRing(r, offs[j][i]) : r; })); }) } });
+      }
+    });
+    return { type: "FeatureCollection", features: feats };
+  }
+  var landP;
+  try { landP = window.__radarWorld ? Promise.resolve(decodeWorld(window.__radarWorld)) : Promise.reject(); }
+  catch (e) { landP = Promise.reject(e); }
+  landP = landP.catch(function () {
+    return fetch(LAND_URL).then(function (r) { if (!r.ok) throw new Error("mappa"); return r.json(); })
+      .then(function (topo) { return topojson.feature(topo, topo.objects.land); });
+  }).catch(function () { return null; });
+
+  // ---------- aspetto del globo: dall'antico al moderno ----------
+  var KF = {
+    light: [
+      { sea: "#eadcbd", hatch: "#b49c70", land: "#f7efdc", coast: "#6b5434", grat: "#cbb68b", rim: "#5a452b", txt: "#4a3a22", halo: "#f7efdc" },
+      { sea: "#dfe1dc", hatch: "#a3a9a8", land: "#f8f7f2", coast: "#5f6467", grat: "#c8cdcf", rim: "#333536", txt: "#2a2c2e", halo: "#f8f7f2" },
+      { sea: "#c3ddf1", hatch: "#c3ddf1", land: "#fcfcfa", coast: "#8a8e91", grat: "#d6e5f1", rim: "#1a1a1a", txt: "#1a1a1a", halo: "#fcfcfa" }
+    ],
+    dark: [
+      { sea: "#2f2719", hatch: "#5f4f34", land: "#463b28", coast: "#d2bd93", grat: "#4f432e", rim: "#d2bd93", txt: "#efe2c4", halo: "#2f2719" },
+      { sea: "#22272a", hatch: "#3c4347", land: "#3a3d40", coast: "#b1b4b8", grat: "#33383b", rim: "#d7d8da", txt: "#f2f2f2", halo: "#22272a" },
+      { sea: "#0e2236", hatch: "#0e2236", land: "#2e3236", coast: "#8a8e91", grat: "#1a3149", rim: "#e8e8e8", txt: "#f2f2f2", halo: "#0e2236" }
+    ]
+  };
+  function look(t) {
+    var kf = KF[document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"];
+    var o = {};
+    Object.keys(kf[0]).forEach(function (k) {
+      o[k] = d3.scaleLinear().domain([0, 0.5, 1]).range([kf[0][k], kf[1][k], kf[2][k]]).interpolate(d3.interpolateRgb)(t);
+    });
+    o.hatchOp = Math.max(0, 1 - t * 1.25);
+    o.compassOp = Math.max(0, 1 - t * 2.2);
+    return o;
+  }
+
+  Promise.all([R.loadCSV("../data/globo.csv"), landP]).then(function (res) {
+    var stops = res[0].map(function (r) {
+      return {
+        era: r["Epoca"],
+        tPlace: r["Luogo tecnologia"], tPos: [R.num(r["Lon tecnologia"]), R.num(r["Lat tecnologia"])],
+        tYear: r["Anno tecnologia"], tName: r["Tecnologia"], tText: r["Testo tecnologia"], icon: r["Icona"],
+        sPlace: r["Luogo società"], sPos: [R.num(r["Lon società"]), R.num(r["Lat società"])],
+        sYear: r["Anno società"], sName: r["Società"], sText: r["Testo società"], kind: (r["Tipo"] || "").trim().toLowerCase(),
+        num: (r["Numero"] || "").trim(), numCap: (r["Didascalia numero"] || "").trim(),
+        src: (r["Fonti"] || "").split("‖").map(function (x) { var p = x.split("|"); return { name: (p[0] || "").trim(), url: (p.slice(1).join("|") || "").trim() }; })
+          .filter(function (x) { return x.name && /^https:\/\//.test(x.url); })
+      };
+    });
+    var land = res[1];
+    var N = stops.length, cur = -1, eraT = 0, traveller = null;
+    // tipo di legame tra tecnologia e società (colonna «Tipo» del CSV)
+    var LINK = {
+      nesso: "Nesso documentato",
+      concausa: "Una concausa, tra altri fattori",
+      contro: "Controesempio",
+      anticipazione: "Anticipazione teorica",
+      parallele: "Processi paralleli, senza nesso causale dimostrato"
+    };
+    var BADGE = 1.55;                                  // ingrandimento del segnaposto all'arrivo
+    function popBadge() {
+      if (R.reduced) return;
+      gBadge.select(".badge-in").attr("transform", "scale(0.35)")
+        .transition().duration(520).ease(d3.easeBackOut.overshoot(1.6)).attr("transform", "scale(" + BADGE + ")");
+    }
+    var TILT = 14;
+
+    // ---------- costruzione del globo ----------
+    var S = 560, C = S / 2, R0 = 228;
+    var proj = d3.geoOrthographic().scale(R0).translate([C, C - 6]).clipAngle(90).precision(0.4);
+    var path = d3.geoPath(proj);
+    var center = [stops[0].tPos[0] - 25, stops[0].tPos[1] - TILT];
+    function setCenter(c) { center = c; proj.rotate([-c[0], -c[1], 0]); }
+    setCenter(center);
+    var cy = C - 6;
+
+    var svg = d3.select("#globe").append("svg").attr("viewBox", "0 0 " + S + " " + S)
+      .attr("role", "img").attr("aria-label", "Globo con le tappe del viaggio: " + stops.map(function (s) { return s.tPlace + " " + s.tYear; }).join(", "));
+    var defs = svg.append("defs");
+    var pat = defs.append("pattern").attr("id", "sea-hatch").attr("width", 12).attr("height", 7).attr("patternUnits", "userSpaceOnUse");
+    var hatch = pat.append("path").attr("d", "M0 3.5 Q3 1.5 6 3.5 T12 3.5").style("fill", "none").style("stroke-width", .9);
+
+    // cornice: doppio anello graduato
+    var rimOuter = svg.append("circle").attr("cx", C).attr("cy", cy).attr("r", R0 + 15).style("fill", "none").style("stroke-width", .7);
+    var tickG = svg.append("g");
+    d3.range(0, 360, 5).forEach(function (a) {
+      var rad = a * Math.PI / 180, long = a % 30 === 0;
+      tickG.append("line")
+        .attr("x1", C + (R0 + 4) * Math.cos(rad)).attr("y1", cy + (R0 + 4) * Math.sin(rad))
+        .attr("x2", C + (R0 + (long ? 15 : 9)) * Math.cos(rad)).attr("y2", cy + (R0 + (long ? 15 : 9)) * Math.sin(rad))
+        .style("stroke-width", .7);
+    });
+    var rimInner = svg.append("circle").attr("cx", C).attr("cy", cy).attr("r", R0 + 4).style("fill", "none").style("stroke-width", .7);
+
+    // rosa dei venti (visibile solo nelle epoche antiche)
+    var compass = svg.append("g").attr("transform", "translate(62,70)");
+    (function () {
+      var big = "M0,-40 L7,-7 L40,0 L7,7 L0,40 L-7,7 L-40,0 L-7,-7Z";
+      var small = "M0,-24 L4,-4 L24,0 L4,4 L0,24 L-4,4 L-24,0 L-4,-4Z";
+      compass.append("path").attr("class", "cp-s").attr("d", small).attr("transform", "rotate(45)");
+      compass.append("path").attr("class", "cp-b").attr("d", big);
+      compass.append("circle").attr("class", "cp-c").attr("r", 4);
+      compass.append("text").attr("class", "cp-n").attr("y", -46).attr("text-anchor", "middle").style("font", "italic 700 16px Newsreader, Georgia, serif").text("N");
+    })();
+
+    var sea = svg.append("circle").attr("cx", C).attr("cy", cy).attr("r", R0);
+    var seaHatch = svg.append("circle").attr("cx", C).attr("cy", cy).attr("r", R0).style("fill", "url(#sea-hatch)");
+    var gGrat = svg.append("path").datum(d3.geoGraticule().step([15, 15])()).style("fill", "none").style("stroke-width", .7);
+    var gCoast = svg.append("path").style("fill", "none").style("stroke-width", 1.6).style("stroke-linejoin", "round");
+    var gLand = svg.append("path");
+    var gRoute = svg.append("path").attr("class", "route");
+    var gNow = svg.append("path").attr("class", "route-now");
+    var gPts = svg.append("g");
+    var gLabels = svg.append("g");
+    var gBadge = svg.append("g");
+    var gTrav = svg.append("circle").attr("r", 6).style("fill", "var(--blue)").style("stroke", "#fff").style("stroke-width", 2).style("display", "none");
+    var rim = svg.append("circle").attr("cx", C).attr("cy", cy).attr("r", R0).style("fill", "none").style("stroke-width", 1.4);
+
+    // cartiglio con l'epoca
+    var scroll = svg.append("g").attr("transform", "translate(" + C + "," + (cy + R0 + 2) + ")");
+    var scrollBg = scroll.append("path").attr("d", "M-110,-16 H110 L98,0 L110,16 H-110 L-98,0Z").style("stroke-width", 1);
+    var eraTxt = scroll.append("text").attr("class", "era").attr("y", 7);
+
+    function paint() {
+      var L = look(eraT);
+      sea.style("fill", L.sea);
+      hatch.style("stroke", L.hatch);
+      seaHatch.style("opacity", L.hatchOp);
+      gGrat.style("stroke", L.grat);
+      gCoast.style("stroke", L.coast);
+      gLand.style("fill", L.land);
+      rim.style("stroke", L.rim); rimOuter.style("stroke", L.rim); rimInner.style("stroke", L.rim);
+      tickG.selectAll("line").style("stroke", L.rim);
+      compass.style("opacity", L.compassOp);
+      compass.select(".cp-b").style("fill", L.coast); compass.select(".cp-s").style("fill", L.hatch);
+      compass.select(".cp-c").style("fill", L.land).style("stroke", L.coast);
+      compass.select(".cp-n").style("fill", L.coast);
+      scrollBg.style("fill", L.land).style("stroke", L.rim);
+      eraTxt.style("fill", L.txt);
+      gLabels.selectAll(".place").style("fill", L.txt).style("stroke", L.halo);
+      gLabels.selectAll(".pt-soc").style("fill", L.land).style("stroke", L.txt);
+      gPts.selectAll("circle").style("fill", L.coast);
+      gBadge.selectAll(".badge-bg").style("fill", L.land);
+    }
+
+    function visible(pos) { return d3.geoDistance(pos, [center[0], center[1]]) < Math.PI / 2 - 0.03; }
+
+    function draw() {
+      gGrat.attr("d", path);
+      if (land) { var dl = path(land); gCoast.attr("d", dl); gLand.attr("d", dl); }
+      var coords = [];
+      for (var i = 0; i < cur; i++) { coords.push(stops[i].tPos, stops[i].sPos); }
+      if (cur > 0) coords.push(stops[cur].tPos);
+      gRoute.attr("d", coords.length > 1 ? path({ type: "LineString", coordinates: coords }) : null);
+
+      var pts = gPts.selectAll("circle").data(stops);
+      pts.enter().append("circle").attr("r", 4.5).merge(pts)
+        .attr("transform", function (d) { var p = proj(d.tPos); return "translate(" + p[0] + "," + p[1] + ")"; })
+        .style("display", function (d, i) { return visible(d.tPos) && i !== cur ? null : "none"; });
+
+      gLabels.selectAll("*").remove();
+      gBadge.selectAll("*").remove();
+      gNow.attr("d", null);
+      if (traveller) {
+        gNow.attr("class", "route-now").attr("d", path({ type: "LineString", coordinates: [traveller.from, traveller.pos] }));
+        var tp = proj(traveller.pos);
+        gTrav.style("display", visible(traveller.pos) ? null : "none").attr("cx", tp[0]).attr("cy", tp[1]);
+      } else {
+        gTrav.style("display", "none");
+      }
+      if (cur >= 0 && !traveller) {
+        var s = stops[cur];
+        var same = d3.geoDistance(s.tPos, s.sPos) < 0.02;
+        if (!same) gNow.attr("class", "route-now" + (s.kind === "contro" ? " is-contro" : "") + (LINK[s.kind] ? " lk-" + s.kind : ""))
+          .attr("d", path({ type: "LineString", coordinates: [s.tPos, s.sPos] }));
+        if (!same && visible(s.sPos)) {
+          var ps = proj(s.sPos);
+          gLabels.append("circle").attr("class", "pt-soc").attr("cx", ps[0]).attr("cy", ps[1]).attr("r", 7).style("stroke-width", 2);
+          gLabels.append("text").attr("class", "place").attr("x", ps[0] + 12).attr("y", ps[1] + 26).text(s.sPlace);
+        }
+        if (visible(s.tPos)) {
+          var pt = proj(s.tPos);
+          var b0 = gBadge.append("g").attr("class", s.kind === "contro" ? "is-contro" : null).attr("transform", "translate(" + pt[0] + "," + pt[1] + ")");
+          var b = b0.append("g").attr("class", "badge-in").attr("transform", "scale(" + BADGE + ")");
+          b.append("path").attr("class", "badge-bg").attr("d", "M0 0 L-9 -20 A30 30 0 1 1 9 -20 Z");
+          b.append("g").attr("transform", "translate(-23,-72)").html(Icone.svg(s.icon, 46));
+          b0.append("circle").attr("r", 5).style("fill", s.kind === "contro" ? "var(--red)" : "var(--blue)");
+          var lx = pt[0] > S * 0.6 ? -34 * BADGE : 34 * BADGE;
+          gLabels.append("text").attr("class", "place").attr("x", pt[0] + lx).attr("y", pt[1] - 44 * BADGE)
+            .attr("text-anchor", lx < 0 ? "end" : "start").text(s.tPlace);
+        }
+      }
+      eraTxt.text(cur < 0 ? stops[0].era : stops[cur].era);
+      paint();
+    }
+
+    // ---------- movimento ----------
+    function targetCenter(i) {
+      var s = stops[i];
+      var mid = d3.geoInterpolate(s.tPos, s.sPos)(0.5);
+      return [mid[0], mid[1] - TILT];
+    }
+    function goTo(i, instant) {
+      i = Math.max(0, Math.min(N - 1, i));
+      if (spin) { spin.stop(); spin = null; d3.select("#start").remove(); }
+      var prev = cur;
+      cur = i;
+      renderCard();
+      var t0 = eraT, t1 = N > 1 ? i / (N - 1) : 1;
+      var c0 = center.slice(), c1 = targetCenter(i);
+      var arc = d3.geoInterpolate(c0, c1);
+      var dist = d3.geoDistance(c0, c1);
+      var hop = prev >= 0 && i === prev + 1 ? { from: stops[prev].sPos, to: stops[i].tPos } : null;
+      if (instant || R.reduced || dist < 0.005) { traveller = null; eraT = t1; setCenter(c1); draw(); popBadge(); return; }
+      var leg = hop ? d3.geoInterpolate(hop.from, hop.to) : null;
+      svg.interrupt().transition().duration(Math.min(2600, 900 + dist * 900)).ease(d3.easeCubicInOut)
+        .tween("viaggio", function () {
+          return function (t) {
+            eraT = t0 + (t1 - t0) * t;
+            setCenter(arc(t));
+            traveller = leg && t < 0.97 ? { from: hop.from, pos: leg(t) } : null;
+            draw();
+          };
+        })
+        .on("end", function () { traveller = null; draw(); popBadge(); })
+        .on("interrupt", function () { traveller = null; draw(); });
+    }
+
+    // rotazione lenta prima della partenza
+    var spin = null;
+    if (!R.reduced) {
+      var base = center.slice();
+      spin = d3.timer(function (el) { setCenter([base[0] - el * 0.006, base[1]]); draw(); });
+    }
+
+    svg.call(d3.drag().on("start", function () {
+      svg.interrupt(); traveller = null;
+      if (spin) { spin.stop(); spin = null; }
+    }).on("drag", function (ev) {
+      var k = 0.28;
+      setCenter([center[0] - ev.dx * k, Math.max(-75, Math.min(75, center[1] + ev.dy * k))]);
+      draw();
+    }));
+
+    // ---------- scheda ----------
+    var card = d3.select("#card");
+    function renderCard() {
+      d3.select("#count").text(cur < 0 ? "0 / " + N : (cur + 1) + " / " + N);
+      d3.select("#prev").property("disabled", cur <= 0);
+      d3.select("#next").property("disabled", cur === N - 1);
+      dots.classed("is-on", function (d, i) { return i === cur; }).classed("is-done", function (d, i) { return i < cur; })
+        .attr("aria-selected", function (d, i) { return i === cur ? "true" : "false"; });
+      if (cur < 0) {
+        card.classed("is-contro", false).html(
+          "<p class='intro'>Dalla zappa al web, ogni macchina che ha tolto fatica alle persone ha cambiato anche il modo in cui vivono insieme</p>" +
+          "<p class='intro-p'>Dodici tappe, dalla Mezzaluna fertile a Tunisi. A ogni tappa una svolta tecnologica, un cambiamento sociale e il tipo di legame tra i due. Il globo cambia aspetto con le epoche</p>");
+        R.scheduleHeight();
+        return;
+      }
+      var s = stops[cur], contro = s.kind === "contro";
+      card.classed("is-contro", contro).html(
+        "<p class='card__n'>Tappa " + (cur + 1) + " di " + N + " · " + esc(s.era) + "</p>" +
+        "<div class='blk blk--tec'><p class='blk__k'>La tecnologia</p>" +
+          "<div class='blk__y'>" + esc(s.tYear) + " <span class='blk__place'>· " + esc(s.tPlace) + "</span></div>" +
+          "<p class='blk__t'>" + esc(s.tName) + "</p><p class='blk__p'>" + esc(s.tText) + "</p></div>" +
+        (LINK[s.kind] ? "<p class='lk lk-" + s.kind + "'><svg width='26' height='6' aria-hidden='true'><line x1='1' y1='3' x2='25' y2='3'/></svg>Il legame: <b>" + LINK[s.kind] + "</b></p>" : "") +
+        "<div class='blk blk--soc'><p class='blk__k'>" + (contro ? "Il rovescio" : "La società") + "</p>" +
+          "<div class='blk__y'>" + esc(s.sYear) + " <span class='blk__place'>· " + esc(s.sPlace) + "</span></div>" +
+          "<p class='blk__t'>" + esc(s.sName) + "</p><p class='blk__p'>" + esc(s.sText) + "</p></div>" +
+        (s.num ? "<div class='num'><b>" + esc(s.num) + "</b><span>" + esc(s.numCap) + "</span></div>" : "") +
+        (s.src.length ? "<p class='src'><b>Fonti</b> " + s.src.map(function (x) {
+          return "<a href='" + esc(x.url).replace(/'/g, "&#39;") + "' target='_blank' rel='noopener'>" + esc(x.name) + "</a>";
+        }).join(" · ") + "</p>" : ""));
+      R.scheduleHeight();
+    }
+
+    var dots = d3.select("#dots").selectAll("button").data(stops).enter().append("button")
+      .attr("type", "button").attr("role", "tab")
+      .attr("class", function (d) { return d.kind === "contro" ? "is-contro" : null; })
+      .attr("aria-label", function (d, i) { return "Tappa " + (i + 1) + ": " + d.tPlace + ", " + d.tYear; })
+      .on("click", function (ev, d) { goTo(stops.indexOf(d)); });
+
+    d3.select("#globe").append("button").attr("id", "start").attr("class", "start").attr("type", "button")
+      .text("Inizia il viaggio").on("click", function () { goTo(0); });
+    d3.select("#prev").on("click", function () { goTo(cur - 1); });
+    d3.select("#next").on("click", function () { goTo(cur + 1); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") goTo(cur + 1);
+      else if (e.key === "ArrowLeft" && cur > 0) goTo(cur - 1);
+    });
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    renderCard();
+    draw();
+    R.scheduleHeight();
+  }).catch(function (e) { R.fail("#globe", e); });
+})();
+</script>
+</body>
+</html>

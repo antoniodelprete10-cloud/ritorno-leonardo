@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il collega artificiale – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/icone.js"></script>
+<style>
+  .cat { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .val-big { font-size: 18px; font-weight: 700; fill: var(--ink); letter-spacing: -.01em; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Da soli con l'IA si lavora come in coppia</h1>
+    <p class="r-sub">Qualità delle soluzioni proposte da 791 professionisti di Procter &amp; Gamble, giudicata da esperti, rispetto a chi lavorava da solo senza intelligenza artificiale. Valori in deviazioni standard</p>
+  </header>
+
+  <figure class="r-chart" id="chart"></figure>
+  <p class="r-note">La differenza tra chi usava l'IA da solo e chi la usava in coppia non è statisticamente significativa</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Dell'Acqua e altri, «The Cybernetic Teammate», Organization Science, 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  function sd(v) { return (v > 0 ? "+" : "") + fmt(v, 2); }
+
+  R.loadCSV("../data/collega-ia.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { name: r["Gruppo"], v: R.num(r["Effetto (deviazioni standard)"]), icon: r["Icona"] }; });
+    var hi = data.findIndex(function (d) { return /soli con/i.test(d.name); });
+    var team = data.find(function (d) { return /coppia senza/i.test(d.name); });
+
+    var chart = document.getElementById("chart");
+    var tip = R.tooltip(chart);
+    R.dismissOutside(chart, tip.hide);
+
+    R.responsive(chart, function (W, phase) {
+      d3.select(chart).select("svg").remove();
+      var narrow = R.isNarrow(W);
+      var ico = narrow ? 44 : 60;
+      var top = 34, plotH = narrow ? 170 : 210, below = ico + (narrow ? 50 : 40);
+      var H = top + plotH + below;
+      var x = d3.scaleBand().domain(data.map(function (d) { return d.name; })).range([0, W]).paddingInner(narrow ? 0.28 : 0.38).paddingOuter(0.1);
+      var y = d3.scaleLinear().domain([0, 0.45]).range([top + plotH, top]);
+
+      var svg = d3.select(chart).append("svg").attr("width", W).attr("height", H)
+        .attr("role", "img")
+        .attr("aria-label", "Rispetto a chi lavorava da solo senza IA, la qualità sale di " + data.map(function (d) { return sd(d.v) + " per " + d.name.toLowerCase(); }).join(", "));
+      svg.append("title").text("Qualità delle soluzioni con e senza intelligenza artificiale");
+
+      // livello della coppia senza IA
+      var ref = svg.append("g").attr("class", "anno");
+      ref.append("line").attr("class", "dash").attr("x1", x(team.name)).attr("x2", x(data[hi].name) + x.bandwidth()).attr("y1", y(team.v)).attr("y2", y(team.v));
+      R.enter(ref, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, 500);
+
+      var col = svg.selectAll("g.col").data(data).enter().append("g").attr("class", "col mark")
+        .attr("transform", function (d) { return "translate(" + x(d.name) + ",0)"; });
+      var bw = x.bandwidth();
+      var bars = col.append("path").style("fill", function (d, i) { return i === hi ? "var(--red)" : "var(--blue)"; });
+      R.enter(bars, phase,
+        function (s) { s.attr("d", function () { return R.barPathV(0, y(0), bw, 0, 2); }); },
+        function (s) {
+          if (s.attrTween) s.attrTween("d", function (d) { return function (t) { var h = (y(0) - y(d.v)) * t; return R.barPathV(0, y(0) - h, bw, h, 2); }; });
+          else s.attr("d", function (d) { var h = Math.max(y(0) - y(d.v), 0); return R.barPathV(0, y(0) - h, bw, h, 2); });
+        });
+      // barra a zero: segno sottile
+      col.filter(function (d) { return d.v === 0; }).append("rect").attr("y", y(0) - 2).attr("width", bw).attr("height", 2).style("fill", "var(--blue)");
+
+      var vl = col.append("text").attr("class", "val-big").attr("x", bw / 2).attr("y", function (d) { return y(d.v) - 8; })
+        .attr("text-anchor", "middle").style("fill", function (d, i) { return i === hi ? "var(--red)" : null; })
+        .text(function (d) { return d.v === 0 ? "base" : sd(d.v); });
+      R.enter(vl, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, 350);
+
+      svg.append("line").attr("class", "baseline").attr("x1", 0).attr("x2", W).attr("y1", y(0)).attr("y2", y(0));
+
+      col.append("g").attr("transform", "translate(" + (bw - ico) / 2 + "," + (y(0) + 10) + ")")
+        .html(function (d) { return Icone.svg(d.icon, ico); });
+      col.append("text").attr("class", "cat").attr("x", bw / 2).attr("y", y(0) + ico + 28).attr("text-anchor", "middle")
+        .text(function (d) { return d.name; })
+        .call(R.wrap, bw + (narrow ? 6 : 10));
+      col.selectAll(".cat").attr("x", bw / 2).selectAll("tspan").attr("x", bw / 2);
+
+      var hx = x(data[hi].name) + bw / 2;
+      // annotazione dentro la barra rossa, all'altezza della coppia senza IA
+      var an = svg.append("g").attr("class", "anno-in");
+      an.append("text").attr("x", hx).attr("y", y(team.v) + 18).attr("text-anchor", "middle")
+        .style("font-size", narrow ? "11px" : "13px").style("font-weight", 600).style("fill", "var(--on-dark)")
+        .text(narrow ? "= coppia" : "= una coppia senza IA");
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, 600);
+
+      col.append("rect").attr("class", "hit").attr("x", -4).attr("width", bw + 8).attr("height", H)
+        .on("pointermove", function (ev, d) {
+          var p = d3.pointer(ev, chart);
+          col.classed("is-dimmed", function (o) { return o !== d; });
+          tip.show(R.tipHTML({ title: d.name, value: d.v === 0 ? "0" : sd(d.v), unit: "dev. standard", note: d.v === 0 ? "Il gruppo di riferimento" : null }), p[0], p[1]);
+        })
+        .on("pointerleave", function () { col.classed("is-dimmed", false); tip.hide(); });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

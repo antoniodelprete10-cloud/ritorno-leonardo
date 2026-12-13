@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le macchine e i diritti – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/icone.js"></script>
+<style>
+  .tl-head { display: grid; grid-template-columns: 1fr 56px 1fr; margin: 26px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .tl-head span:first-child { text-align: right; }
+  .tl { position: relative; margin: 0; padding: 0; list-style: none; }
+  .tl::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px; margin-left: -1px; background: var(--rule); }
+  .tl-row { position: relative; display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; padding: 14px 0; }
+  .tl-row + .tl-row { border-top: 1px solid var(--rule); }
+  .tl-row::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--bg); border: 2px solid var(--blue); }
+  .tl-row.is-contro::after { border-color: var(--red); }
+  .tl-tec { display: flex; flex-direction: row-reverse; gap: 12px; align-items: flex-start; text-align: right; }
+  .tl-soc { text-align: left; }
+  .tl-year { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .tl-soc .tl-year { color: var(--ink); }
+  .is-contro .tl-soc .tl-year, .is-contro .tl-soc .tl-t { color: var(--red); }
+  .tl-t { font-size: 15px; font-weight: 700; line-height: 1.25; margin: 5px 0 3px; color: var(--ink); }
+  .tl-d { font-size: 13px; line-height: 1.4; color: var(--ink-2); margin: 0; }
+  .tl-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--red); border: 1px solid var(--red); border-radius: 2px; padding: 1px 5px; margin-bottom: 6px; }
+  .tl-row { transition: opacity 600ms ease, transform 600ms cubic-bezier(.2,.7,.3,1); }
+  .tl-row.is-pre { opacity: 0; transform: translateY(14px); }
+  @media (max-width: 559px) {
+    .tl-head { display: none; }
+    .tl::before { left: 9px; }
+    .tl-row { grid-template-columns: 1fr; padding: 16px 0 16px 34px; gap: 12px; }
+    .tl-row::after { left: 9px; top: 26px; }
+    .tl-tec { flex-direction: row; text-align: left; }
+    .tl-gap { display: none; }
+    .tl-soc { border-left: 2px solid var(--rule); padding-left: 12px; }
+    .is-contro .tl-soc { border-left-color: var(--red); }
+    .tl-soc::before { content: "E intanto"; display: block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+    .is-contro .tl-soc::before { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tl-row { transition: none; } .tl-row.is-pre { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Quando le macchine aprono la strada ai diritti</h1>
+    <p class="r-sub">Svolte tecnologiche e svolte sociali e politiche messe in parallelo, dalla stampa al web</p>
+  </header>
+
+  <div class="tl-head" aria-hidden="true"><span>La tecnologia</span><span></span><span>La società</span></div>
+  <ol class="tl" id="tl"></ol>
+
+  <p class="r-note">Le coppie di eventi mostrano coincidenze e intrecci, non rapporti di causa ed effetto. Come ricorda la sgranatrice di cotone, la stessa tecnologia può liberare o rendere più redditizio lo sfruttamento</p>
+
+  <footer class="r-foot">
+    <span>Fonte: ricostruzioni storiche; Census degli Stati Uniti per la popolazione schiava; Oil</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar;
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+  R.loadCSV("../data/timeline.csv").then(function (rows) {
+    var ol = d3.select("#tl");
+    rows.forEach(function (r) {
+      var contro = r["Tipo"] === "contro";
+      var li = ol.append("li").attr("class", "tl-row" + (contro ? " is-contro" : "") + (R.reduced ? "" : " is-pre"));
+      li.append("div").attr("class", "tl-tec").html(
+        Icone.svg(r["Icona"], 52) +
+        "<div><div class='tl-year'>" + esc(r["Anno tecnologia"]) + "</div>" +
+        "<p class='tl-t'>" + esc(r["Tecnologia"]) + "</p>" +
+        "<p class='tl-d'>" + esc(r["Testo tecnologia"]) + "</p></div>");
+      li.append("div").attr("class", "tl-gap");
+      li.append("div").attr("class", "tl-soc").html(
+        (contro ? "<span class='tl-badge'>Il rovescio</span>" : "") +
+        "<div class='tl-year'>" + esc(r["Anno società"]) + "</div>" +
+        "<p class='tl-t'>" + esc(r["Società"]) + "</p>" +
+        "<p class='tl-d'>" + esc(r["Testo società"]) + "</p>");
+      var node = li.node();
+      R.onFirstView(node, function () { node.classList.remove("is-pre"); });
+    });
+    R.scheduleHeight();
+  }).catch(function (e) { R.fail("#tl", e); });
+})();
+</script>
+</body>
+</html>
