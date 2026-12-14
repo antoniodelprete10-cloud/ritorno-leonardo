@@ -63,18 +63,18 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Le macchine e i diritti, diecimila anni di intrecci</h1>
-    <p class="r-sub">Dodici svolte tecnologiche e i cambiamenti sociali e politici che le accompagnano, con il tipo di legame documentato dalle fonti</p>
+    <h1 class="r-title">Le macchine e i diritti. Diecimila anni di intrecci</h1>
+    <p class="r-sub">Dodici svolte tecnologiche, dodici cambiamenti sociali e politici. A volte c'è un nesso, a volte una spinta tra tante. A volte l'esatto contrario</p>
   </header>
 
   <div class="lk-key" id="key" aria-label="Legenda dei legami"></div>
   <div class="tl-head" aria-hidden="true"><span>La tecnologia</span><span></span><span>La società</span></div>
   <ol class="tl" id="tl"></ol>
 
-  <p class="r-note">La tecnologia cambia le condizioni materiali su cui poggiano i rapporti di potere, ma non produce da sola emancipazione: le conquiste passano anche da conflitti e scelte politiche. La sgranatrice di cotone ricorda che la stessa tecnologia può rendere più redditizio lo sfruttamento</p>
+  <p class="r-note">La tecnologia cambia le condizioni materiali su cui poggia il potere. Ma da sola non libera nessuno: l'emancipazione passa per i conflitti e le scelte politiche. La sgranatrice di cotone lo ricorda. La stessa macchina può alleggerire la fatica o rendere più redditizio lo sfruttamento</p>
 
   <footer class="r-foot">
-    <span>Fonti: indicate in ogni tappa</span>
+    <span>Fonti: musei, archivi e studi storici ed economici (Met, Louvre, National Archives, Census Bureau, Oil, Bls, Cern)</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
 </main>
@@ -97,7 +97,7 @@
     return "<span class='lk-" + k + "'>" + sample(k, 26) + esc(LINK[k]) + "</span>";
   }).join(""));
 
-  R.loadCSV("../data/globo.csv").then(function (rows) {
+  R.loadCSV("../data/timeline.csv").then(function (rows) {
     var ol = d3.select("#tl"), lastEra = null;
     rows.forEach(function (r) {
       var kind = (r["Tipo"] || "").trim().toLowerCase();
@@ -106,22 +106,17 @@
         lastEra = r["Epoca"];
         ol.append("li").attr("class", "tl-era").attr("aria-hidden", "true").html("<span>" + esc(lastEra) + "</span>");
       }
-      var src = (r["Fonti"] || "").split("‖").map(function (x) { var p = x.split("|"); return { n: (p[0] || "").trim(), u: (p.slice(1).join("|") || "").trim() }; })
-        .filter(function (x) { return x.n && /^https:\/\//.test(x.u); });
       var li = ol.append("li").attr("class", "tl-row" + (contro ? " is-contro" : "") + (R.reduced ? "" : " is-pre"));
       li.append("div").attr("class", "tl-tec").html(
         Icone.svg(r["Icona"], 52) +
-        "<div><div class='tl-year'>" + esc(r["Anno tecnologia"]) + " <span class='tl-place'>· " + esc(r["Luogo tecnologia"]) + "</span></div>" +
+        "<div><div class='tl-year'>" + esc(r["Anno tecnologia"]) + "</div>" +
         "<p class='tl-t'>" + esc(r["Tecnologia"]) + "</p>" +
         "<p class='tl-d'>" + esc(r["Testo tecnologia"]) + "</p></div>");
       li.append("div").attr("class", "tl-link lk-" + kind).html(LINK[kind] ? sample(kind, 100) + "<span class='lab'>" + esc(LINK[kind]) + "</span>" : "");
       li.append("div").attr("class", "tl-soc").html(
-        "<div class='tl-year'>" + esc(r["Anno società"]) + " <span class='tl-place'>· " + esc(r["Luogo società"]) + "</span></div>" +
+        "<div class='tl-year'>" + esc(r["Anno società"]) + "</div>" +
         "<p class='tl-t'>" + esc(r["Società"]) + "</p>" +
         "<p class='tl-d'>" + esc(r["Testo società"]) + "</p>");
-      if (src.length) li.append("p").attr("class", "tl-src").html("Fonti: " + src.map(function (x) {
-        return "<a href='" + esc(x.u) + "' target='_blank' rel='noopener'>" + esc(x.n) + "</a>";
-      }).join(" · "));
       var node = li.node();
       R.onFirstView(node, function () { node.classList.remove("is-pre"); });
     });
