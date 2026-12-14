@@ -7,7 +7,7 @@ Indice con anteprime e snippet: https://antoniodelprete10-cloud.github.io/ritorn
 | Dataviz | Indirizzo | Dati | Fonti principali |
 |---|---|---|---|
 | Il lungo viaggio dalla fatica alla libertà (globo) | https://antoniodelprete10-cloud.github.io/ritorno-leonardo/viaggio/ | data/globo.csv | indicate tappa per tappa nel CSV |
-| Quando le macchine aprono la strada ai diritti (timeline) | https://antoniodelprete10-cloud.github.io/ritorno-leonardo/timeline/ | data/timeline.csv | ricostruzioni storiche, Census Usa, Oil |
+| Le macchine e i diritti, diecimila anni di intrecci (timeline) | https://antoniodelprete10-cloud.github.io/ritorno-leonardo/timeline/ | data/globo.csv | le stesse dodici tappe del globo, fonti tappa per tappa |
 | Dalle 300 ore di fatica alle 3 della mietitrebbia | https://antoniodelprete10-cloud.github.io/ritorno-leonardo/grano/ | data/grano.csv | Usda |
 | Da una donna su tre a tre su cinque nel mondo del lavoro | https://antoniodelprete10-cloud.github.io/ritorno-leonardo/donne-lavoro/ | data/donne-lavoro.csv, data/donne-svolte.csv | Bureau of Labor Statistics |
 | Chi nasce ricco ha dieci volte più probabilità di diventare inventore | https://antoniodelprete10-cloud.github.io/ritorno-leonardo/einstein-perduti/ | data/inventori.csv | Bell, Chetty e altri, QJE 2019 |

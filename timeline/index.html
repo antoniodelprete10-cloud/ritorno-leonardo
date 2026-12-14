@@ -12,35 +12,50 @@
 <script src="../assets/radar.js"></script>
 <script src="../assets/icone.js"></script>
 <style>
-  .tl-head { display: grid; grid-template-columns: 1fr 56px 1fr; margin: 26px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  /* legenda dei legami */
+  .lk-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 4px; font-size: 12px; color: var(--ink-2); }
+  .lk-key span { display: inline-flex; align-items: center; gap: 6px; }
+  .lk-s { stroke: var(--blue); stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .lk-concausa .lk-s { stroke-width: 2.2; }
+  .lk-parallele .lk-s { stroke: var(--grey-2); stroke-dasharray: 2 5; stroke-linecap: round; }
+  .lk-anticipazione .lk-s { stroke-dasharray: 7 5; }
+  .lk-contro .lk-s { stroke: var(--red); }
+
+  .tl-head { display: grid; grid-template-columns: 1fr 120px 1fr; margin: 22px 0 6px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
   .tl-head span:first-child { text-align: right; }
   .tl { position: relative; margin: 0; padding: 0; list-style: none; }
-  .tl::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px; margin-left: -1px; background: var(--rule); }
-  .tl-row { position: relative; display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; padding: 14px 0; }
-  .tl-row + .tl-row { border-top: 1px solid var(--rule); }
-  .tl-row::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--bg); border: 2px solid var(--blue); }
-  .tl-row.is-contro::after { border-color: var(--red); }
+  .tl-era { font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--ink-2); text-align: center; padding: 18px 0 4px; position: relative; }
+  .tl-era span { background: var(--bg); padding: 0 10px; position: relative; }
+  .tl-era::before { content: ""; position: absolute; left: 0; right: 0; top: 30px; border-top: 1px solid var(--rule); }
+  .tl-row { position: relative; display: grid; grid-template-columns: 1fr 120px 1fr; align-items: center; padding: 14px 0; }
   .tl-tec { display: flex; flex-direction: row-reverse; gap: 12px; align-items: flex-start; text-align: right; }
   .tl-soc { text-align: left; }
-  .tl-year { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .tl-year { font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 1.05; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .tl-place { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 14px; color: var(--ink-2); }
   .tl-soc .tl-year { color: var(--ink); }
   .is-contro .tl-soc .tl-year, .is-contro .tl-soc .tl-t { color: var(--red); }
   .tl-t { font-size: 15px; font-weight: 700; line-height: 1.25; margin: 5px 0 3px; color: var(--ink); }
   .tl-d { font-size: 13px; line-height: 1.4; color: var(--ink-2); margin: 0; }
-  .tl-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--red); border: 1px solid var(--red); border-radius: 2px; padding: 1px 5px; margin-bottom: 6px; }
+  /* il legame al centro */
+  .tl-link { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 6px; text-align: center; }
+  .tl-link svg { display: block; width: 100%; height: 8px; overflow: visible; }
+  .tl-link .lab { font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--ink); }
+  .tl-link.lk-contro .lab { color: var(--red); }
+  .tl-link.lk-parallele .lab { color: var(--ink-2); }
+  .tl-src { grid-column: 1 / -1; font-size: 11px; line-height: 1.45; color: var(--ink-2); margin: 8px 0 0; text-align: center; }
+  .tl-src a { color: var(--ink-2); text-underline-offset: 2px; text-decoration-color: var(--grey-4); }
+  .tl-src a:hover { color: var(--blue); }
   .tl-row { transition: opacity 600ms ease, transform 600ms cubic-bezier(.2,.7,.3,1); }
   .tl-row.is-pre { opacity: 0; transform: translateY(14px); }
-  @media (max-width: 559px) {
+  @media (max-width: 599px) {
     .tl-head { display: none; }
-    .tl::before { left: 9px; }
-    .tl-row { grid-template-columns: 1fr; padding: 16px 0 16px 34px; gap: 12px; }
-    .tl-row::after { left: 9px; top: 26px; }
+    .tl-row { grid-template-columns: 1fr; gap: 8px; padding: 14px 0; }
     .tl-tec { flex-direction: row; text-align: left; }
-    .tl-gap { display: none; }
-    .tl-soc { border-left: 2px solid var(--rule); padding-left: 12px; }
+    .tl-link { flex-direction: row; justify-content: flex-start; padding: 0 0 0 64px; text-align: left; }
+    .tl-link svg { width: 30px; flex: none; }
+    .tl-soc { border-left: 2px solid var(--rule); padding-left: 12px; margin-left: 64px; }
     .is-contro .tl-soc { border-left-color: var(--red); }
-    .tl-soc::before { content: "E intanto"; display: block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
-    .is-contro .tl-soc::before { display: none; }
+    .tl-src { text-align: left; }
   }
   @media (prefers-reduced-motion: reduce) { .tl-row { transition: none; } .tl-row.is-pre { opacity: 1; transform: none; } }
 </style>
@@ -48,17 +63,18 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Quando le macchine aprono la strada ai diritti</h1>
-    <p class="r-sub">Svolte tecnologiche e svolte sociali e politiche messe in parallelo, dalla stampa al web</p>
+    <h1 class="r-title">Le macchine e i diritti, diecimila anni di intrecci</h1>
+    <p class="r-sub">Dodici svolte tecnologiche e i cambiamenti sociali e politici che le accompagnano, con il tipo di legame documentato dalle fonti</p>
   </header>
 
+  <div class="lk-key" id="key" aria-label="Legenda dei legami"></div>
   <div class="tl-head" aria-hidden="true"><span>La tecnologia</span><span></span><span>La società</span></div>
   <ol class="tl" id="tl"></ol>
 
-  <p class="r-note">Le coppie di eventi mostrano coincidenze e intrecci, non rapporti di causa ed effetto. Come ricorda la sgranatrice di cotone, la stessa tecnologia può liberare o rendere più redditizio lo sfruttamento</p>
+  <p class="r-note">La tecnologia cambia le condizioni materiali su cui poggiano i rapporti di potere, ma non produce da sola emancipazione: le conquiste passano anche da conflitti e scelte politiche. La sgranatrice di cotone ricorda che la stessa tecnologia può rendere più redditizio lo sfruttamento</p>
 
   <footer class="r-foot">
-    <span>Fonte: ricostruzioni storiche; Census degli Stati Uniti per la popolazione schiava; Oil</span>
+    <span>Fonti: indicate in ogni tappa</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
 </main>
@@ -66,24 +82,46 @@
 <script>
 (function () {
   var R = Radar;
-  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;"); }
+  var LINK = {
+    nesso: "Nesso documentato",
+    concausa: "Una concausa, tra altri fattori",
+    anticipazione: "Anticipazione teorica",
+    parallele: "Processi paralleli",
+    contro: "Controesempio"
+  };
+  function sample(kind, w) {
+    return "<svg class='lk-" + kind + "' viewBox='0 0 " + w + " 8' preserveAspectRatio='none' width='" + w + "' height='8' aria-hidden='true'><line class='lk-s' x1='1' y1='4' x2='" + (w - 1) + "' y2='4'/></svg>";
+  }
+  d3.select("#key").html(Object.keys(LINK).map(function (k) {
+    return "<span class='lk-" + k + "'>" + sample(k, 26) + esc(LINK[k]) + "</span>";
+  }).join(""));
 
-  R.loadCSV("../data/timeline.csv").then(function (rows) {
-    var ol = d3.select("#tl");
+  R.loadCSV("../data/globo.csv").then(function (rows) {
+    var ol = d3.select("#tl"), lastEra = null;
     rows.forEach(function (r) {
-      var contro = r["Tipo"] === "contro";
+      var kind = (r["Tipo"] || "").trim().toLowerCase();
+      var contro = kind === "contro";
+      if (r["Epoca"] !== lastEra) {
+        lastEra = r["Epoca"];
+        ol.append("li").attr("class", "tl-era").attr("aria-hidden", "true").html("<span>" + esc(lastEra) + "</span>");
+      }
+      var src = (r["Fonti"] || "").split("‖").map(function (x) { var p = x.split("|"); return { n: (p[0] || "").trim(), u: (p.slice(1).join("|") || "").trim() }; })
+        .filter(function (x) { return x.n && /^https:\/\//.test(x.u); });
       var li = ol.append("li").attr("class", "tl-row" + (contro ? " is-contro" : "") + (R.reduced ? "" : " is-pre"));
       li.append("div").attr("class", "tl-tec").html(
         Icone.svg(r["Icona"], 52) +
-        "<div><div class='tl-year'>" + esc(r["Anno tecnologia"]) + "</div>" +
+        "<div><div class='tl-year'>" + esc(r["Anno tecnologia"]) + " <span class='tl-place'>· " + esc(r["Luogo tecnologia"]) + "</span></div>" +
         "<p class='tl-t'>" + esc(r["Tecnologia"]) + "</p>" +
         "<p class='tl-d'>" + esc(r["Testo tecnologia"]) + "</p></div>");
-      li.append("div").attr("class", "tl-gap");
+      li.append("div").attr("class", "tl-link lk-" + kind).html(LINK[kind] ? sample(kind, 100) + "<span class='lab'>" + esc(LINK[kind]) + "</span>" : "");
       li.append("div").attr("class", "tl-soc").html(
-        (contro ? "<span class='tl-badge'>Il rovescio</span>" : "") +
-        "<div class='tl-year'>" + esc(r["Anno società"]) + "</div>" +
+        "<div class='tl-year'>" + esc(r["Anno società"]) + " <span class='tl-place'>· " + esc(r["Luogo società"]) + "</span></div>" +
         "<p class='tl-t'>" + esc(r["Società"]) + "</p>" +
         "<p class='tl-d'>" + esc(r["Testo società"]) + "</p>");
+      if (src.length) li.append("p").attr("class", "tl-src").html("Fonti: " + src.map(function (x) {
+        return "<a href='" + esc(x.u) + "' target='_blank' rel='noopener'>" + esc(x.n) + "</a>";
+      }).join(" · "));
       var node = li.node();
       R.onFirstView(node, function () { node.classList.remove("is-pre"); });
     });
